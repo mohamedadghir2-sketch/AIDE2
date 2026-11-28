@@ -1,0 +1,31 @@
+name: Database
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  sql-tests:
+    name: Migrations et tests de sécurité
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pgserver "psycopg[binary]"
+      - name: Appliquer schema.sql et les migrations
+        run: python supabase/tests/setup.py
+      - name: Tests de sécurité
+        run: python supabase/tests/test_security.py
+
+  edge-function:
+    name: Fonction d'envoi des notifications
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check supabase/functions/send-notifications/index.ts

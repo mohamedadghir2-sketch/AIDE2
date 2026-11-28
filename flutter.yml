@@ -1,0 +1,40 @@
+name: Flutter
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      # Génère les dossiers Android / Web sans toucher à lib/ ni pubspec.yaml
+      - name: Générer les dossiers de plateforme
+        run: |
+          flutter create . --platforms=android,web --project-name services_quotidien
+          rm -f test/widget_test.dart
+
+      - run: flutter pub get
+
+      - name: Analyse statique
+        run: flutter analyze --no-fatal-infos
+
+      - name: Tests unitaires
+        run: flutter test
+
+      - name: Compilation web (preuve que tout compile)
+        run: >
+          flutter build web
+          --dart-define=SUPABASE_URL=https://exemple.supabase.co
+          --dart-define=SUPABASE_ANON_KEY=cle-factice
